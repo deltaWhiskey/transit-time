@@ -161,6 +161,11 @@
 			const dilation = timeDilation( result.max_speed );
 			let distance_unit = input.distance_minutes > 0 ? 'minutes' : 'years';
 
+			// Only report time dilation when there is a drift phase and the
+			// dilation is big enough to notice. This is false when the flight
+			// plan exceeds the speed of light, because dilation is not a number.
+			const is_dilated = result.drift_required && dilation >= 1.01;
+
 			let output = '<h2>Flight Plan</h2>'
 				+ '<ul>'
 				+ '<li>accelerate at ' + input.acceleration + 'G for ' + prettyTime(result.accelerate_minutes)
@@ -190,21 +195,26 @@
 			if ( result.drift_required ) {
 				output += '<li>drift for ' + prettyTime( result.drift_minutes )
 					+ '<ul>'
-					+ '<li>travel ' + prettyDistance( result.drift_distance, distance_unit ) + ' during drift</li>'
-					+ '</ul></li>';
+					+ '<li>travel ' + prettyDistance( result.drift_distance, distance_unit ) + ' during drift</li>';
+				if ( is_dilated ) {
+					output += '<li>for people on the ship, the drift only takes ' + prettyTime( result.drift_minutes / dilation ) + '</li>';
+				}
+				output += '</ul></li>';
 			}
 
 			// Decelerate
 			output += '<li>decelerate at ' + input.acceleration + 'G for ' + prettyTime(result.accelerate_minutes) + '</li>';
 
-			// Total subjective trip time
-			output += '<li>total trip time: ' + prettyTime( result.accelerate_minutes * 2 + result.drift_minutes ) + ', for people on the ship</li>';
-
-			// Total objective trip time
-			if ( result.drift_required && dilation >= 1.01 ) {
-				const dilated_drift = result.drift_minutes * dilation;
-				const dilated_time = dilated_drift + ( result.accelerate_minutes * 2 );
-				output += '<li>total trip time, for people back home: ' + prettyTime( dilated_time ) + ' (only counting time dilation during drift.)</li>';
+			// Total trip time. Distance and speed are both measured by people
+			// back home, so the times calculated from them are also the times
+			// people back home experience. Time on the ship passes slower.
+			const home_minutes = result.accelerate_minutes * 2 + result.drift_minutes;
+			if ( is_dilated ) {
+				const ship_minutes = result.accelerate_minutes * 2 + result.drift_minutes / dilation;
+				output += '<li>total trip time, for people on the ship: ' + prettyTime( ship_minutes ) + ' (only counting time dilation during drift.)</li>'
+					+ '<li>total trip time, for people back home: ' + prettyTime( home_minutes ) + '</li>';
+			} else {
+				output += '<li>total trip time: ' + prettyTime( home_minutes ) + '</li>';
 			}
 
 			// Raw variables
