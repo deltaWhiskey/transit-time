@@ -183,7 +183,8 @@
 
 		// Output results
 		function describeFlightPlan(input, result) {
-			const distance_unit = input.distance_minutes > 0 ? 'minutes' : 'years';
+			// Show distances in light years, unless the whole trip is under 0.1 light years
+			const distance_unit = input.distance >= 0.1 * 365 * 24 * 60 ? 'years' : 'minutes';
 			const speed = prettySpeed( result.max_speed );
 
 			let output = '<h2>Flight Plan</h2>'
@@ -316,29 +317,22 @@
 			return prettyDecimal( distance ) + ' light ' + unit;
 		}
 
-		// Given a number, returns it with only two decimal places.
-		// However, it will use more decimal places if necessary.
+		// Given a number, returns it rounded for display.
+		// Numbers of 1 or more get two decimal places, and commas.
+		// Numbers under 1 get three significant digits.
 		// For example:
-		//     input 4 = 4.00
-		//     input 4.123 = 4.12
-		//     input 0.0004123 = 0.0004
-		//     input 0.00049 = 0.0005
+		//     input 4 = 4
+		//     input 4123.456 = 4,123.46
+		//     input 0.5 = 0.5
+		//     input 0.010712 = 0.0107
+		//     input 0.00049 = 0.00049
 		function prettyDecimal(input) {
-			for (let i = 2; i < 9; i++) {
-				const multiplier = Math.pow( 10, i );
-				const pretty = Math.round( input * multiplier ) / multiplier;
-				if ( 0 != pretty ) {
-					if ( pretty >= 1 ) {
-						// Add commas
-						return pretty.toLocaleString();
-					} else {
-						return pretty;
-					}
-				}
+			if ( Math.abs( input ) >= 1 ) {
+				// Add commas
+				return ( Math.round( input * 100 ) / 100 ).toLocaleString();
 			}
 
-			// This is some really small number. Send the whole thing.
-			return input;
+			return Number( input.toPrecision( 3 ) );
 		}
 
 		// Gather input, return parsed input.
@@ -363,11 +357,13 @@
 			// Read numeric input
 			for ( const key in input ) {
 				const field = document.getElementById(key);
-				let float_value = parseFloat(field.value);
+				// Commas are allowed as thousands separators, like "100,000"
+				let float_value = parseFloat( field.value.replace( /,/g, '' ) );
 				if (isNaN(float_value)) {
 					field.value = 0;
+					float_value = 0;
 				}
-				input[key] = parseFloat(field.value);
+				input[key] = float_value;
 			};
 
 			// Read non-numeric input
