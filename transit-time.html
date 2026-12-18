@@ -22,13 +22,13 @@
 	<body>
 		<h1>Transit Time Calculator</h1>
 		<p>How long would it take a space ship to travel between two points? This calculator gives a general idea for an idealized space ship that accelerates at a constant rate.</p>
-		<p>This was created as a toy to explore what kinds of speeds and times would be involved in travelling between celestial bodies. It uses simplified calcualations, so don't rely on this for your physics homework or actual astrogation. See caveats at bottom.</p>
+		<p>This was created as a toy to explore what kinds of speeds and times would be involved in travelling between celestial bodies. It uses simplified calculations, so don't rely on this for your physics homework or actual astrogation. See caveats at bottom.</p>
 
 		<form>
 			<table border="1" cellpadding="10">
 				<tr>
 					<td>Acceleration:</td>
-					<td><input id="acceleration" value="1"/> Earth gravities (1 gravity = 9.81 meters per second per second)</td>
+					<td><input id="acceleration" value="1"/> Earth gravities, as felt by the crew (1 gravity = 9.81 meters per second per second)</td>
 				</tr>
 				<tr>
 					<td>Distance to travel:</td>
@@ -44,7 +44,8 @@
 						<div id="fuel_limits">
 							<input id="fuel_years" value="0"/> years<br/>
 							<input id="fuel_days" value="60"/> days<br/>
-							<input id="fuel_hours" value="0"/> hours
+							<input id="fuel_hours" value="0"/> hours<br/>
+							how long the engine can run, by the crew's clock
 						</div>
 					</td>
 				</tr>
@@ -52,7 +53,7 @@
 					<td>Speed limit:</td>
 					<td>
 						<input id="speed_limit" value="90">% light speed<br/>
-						ship stops accelerating at this speed
+						ship stops accelerating at this speed. Enter 100 for no limit.
 					</td>
 				</tr>
 			</table>
@@ -81,11 +82,8 @@
 		<h2>Caveats</h2>
 		<ul>
 			<li>This calculator is for a trip that starts and stops at the same velocity. In reality, stars are always moving relative to each other as they orbit, and the ship's own path would curve due to the gravity of stars/planets/galaxy.</li>
-			<li>Since this calculator assumes fixed acceleration, and does not consider thrust vs. mass, there are some differences from reality:
-				<ul>
-					<li>A real spacecraft uses up fuel as it goes. Over time, its mass drops, so the same thrust gives more acceleration. To learn more, search the internet for "the tyranny of the rocket equation."</li>
-					<li>A real spacecraft, as it approaches the speed of light, will get less acceleration out of the same thrust. This prevents accelerating past the speed of light, because that would require infinite thrust. The "speed limit" field is included here because the "fixed acceleration" approach in this calculator does not make sense near the speed of light. To learn more, search the internet for "special relativity."</li>
-				</ul>
+			<li>This calculator assumes fixed acceleration, and does not consider thrust vs. mass. A real spacecraft uses up fuel as it goes. Over time, its mass drops, so the same thrust gives more acceleration. To learn more, search the internet for "the tyranny of the rocket equation."</li>
+			<li>The acceleration is what the crew feels. As the ship approaches the speed of light, people back home see it gain less and less speed from the same thrust, so it never reaches the speed of light. Time also passes slower for the crew than for people back home. To learn more, search the internet for "special relativity" and "relativistic rocket."</li>
 			<li>This calculator assumes a ship can flip around and go from acceleration to deceleration instantly.</li>
 			<li>Humans can survive a limited amount of acceleration. 1G (Earth gravity) is no problem. Astronauts experience 3Gs during rocket lift off. Humans can survive 9Gs briefly. Vibration makes G forces more dangerous. Protective clothing and careful positioning make G forces more survivable.</li>
 			<li>If there is another caveat that should be added to this list, please let me know.</li>
@@ -102,22 +100,39 @@
 			}
 		}
 
-		// Run the simulation
+		/**
+		 * Run the simulation.
+		 *
+		 * This uses the "relativistic rocket" equations, for a ship whose crew
+		 * feels a constant acceleration. With the speed of light as 1,
+		 * acceleration "a", and time elapsed for the crew "T":
+		 *
+		 *     speed                  = tanh( a * T )
+		 *     time elapsed back home = sinh( a * T ) / a
+		 *     distance travelled     = ( cosh( a * T ) - 1 ) / a
+		 *     time dilation          = cosh( a * T )
+		 *
+		 * Thanks to https://math.ucr.edu/home/baez/physics/Relativity/SR/Rocket/rocket.html
+		 * for these formulas.
+		 */
 		function simulate() {
 			let result,
-				input,
-				output;
+				input;
 
 			// prep UI
 			document.getElementById('output').innerHTML = '';
+			document.getElementById('error').innerHTML = '';
 
 			// results
 			result = {
 				max_speed: 0, // light minutes per minute. If this is 1, then max speed is speed of light.
-				accelerate_minutes: 0,
+				dilation: 1, // time dilation at max speed. If this is 3, 1 day for crew is 3 days back home.
+				accelerate_crew_minutes: 0,
+				accelerate_home_minutes: 0,
 				accelerate_distance: 0,
 				drift_required: false,
-				drift_minutes: 0,
+				drift_crew_minutes: 0,
+				drift_home_minutes: 0,
 				drift_distance: 0
 			};
 
@@ -128,29 +143,40 @@
 				return;
 			}
 
-			// Get travel time if acceleration is the only limiting factor
-			result.accelerate_minutes = Math.sqrt( (input.distance / 2) / (input.lmpmpm / 2) );
-			result.max_speed = result.accelerate_minutes * input.lmpmpm;
+			const a = input.lmpmpm;
 
-			if (! input.fuel_infinite && result.accelerate_minutes > input.fuel / 2) {
-				// Fuel is a limiting factor. Recalculate.
-				result.accelerate_minutes = input.fuel / 2;
-				result.max_speed = result.accelerate_minutes * input.lmpmpm;
+			// Get crew's acceleration time if acceleration is the only limiting factor.
+			// The ship accelerates for half the distance, then decelerates for the other half.
+			// This is the distance formula above, solved for T. It is the same as
+			// acosh( 1 + a * distance / 2 ) / a, but stays accurate for very short trips.
+			result.accelerate_crew_minutes = 2 * Math.asinh( Math.sqrt( a * input.distance / 4 ) ) / a;
+
+			if (! input.fuel_infinite && result.accelerate_crew_minutes > input.fuel / 2) {
+				// Fuel is a limiting factor. Fuel burns on the crew's clock.
+				result.accelerate_crew_minutes = input.fuel / 2;
 				result.drift_required = true;
 			}
 
-			if ( result.max_speed * 100 > input.speed_limit ) {
-				// Speed limit is limiting factor. Recalculate.
-				result.accelerate_minutes = input.speed_limit / (input.lmpmpm * 100);
-				result.max_speed = input.speed_limit / 100; // convert %c to lmpm
+			if ( input.speed_limit < 100 && Math.tanh( a * result.accelerate_crew_minutes ) * 100 > input.speed_limit ) {
+				// Speed limit is limiting factor. This is the speed formula above, solved for T.
+				result.accelerate_crew_minutes = Math.atanh( input.speed_limit / 100 ) / a;
 				result.drift_required = true;
 			}
 
-			// Derive some values from above that will be useful for describing flight plan
-			result.accelerate_distance = result.max_speed / 2 * result.accelerate_minutes;
+			// Derive the rest of the acceleration phase from the crew's acceleration time
+			const a_times_t = a * result.accelerate_crew_minutes;
+			result.max_speed = Math.tanh( a_times_t );
+			result.dilation = Math.cosh( a_times_t );
+			result.accelerate_home_minutes = Math.sinh( a_times_t ) / a;
+			// Same as ( cosh( a * T ) - 1 ) / a, but stays accurate for very short trips.
+			result.accelerate_distance = 2 * Math.pow( Math.sinh( a_times_t / 2 ), 2 ) / a;
+
+			// While drifting, speed is constant. Distance and speed are both measured
+			// by people back home, so dividing them gives time elapsed back home.
 			if ( result.drift_required ) {
 				result.drift_distance = input.distance - ( result.accelerate_distance * 2 );
-				result.drift_minutes = result.drift_distance / result.max_speed;
+				result.drift_home_minutes = result.drift_distance / result.max_speed;
+				result.drift_crew_minutes = result.drift_home_minutes / result.dilation;
 			}
 
 			document.getElementById('output').innerHTML = describeFlightPlan(input, result);
@@ -158,67 +184,68 @@
 
 		// Output results
 		function describeFlightPlan(input, result) {
-			const dilation = timeDilation( result.max_speed );
-			let distance_unit = input.distance_minutes > 0 ? 'minutes' : 'years';
-
-			// Only report time dilation when there is a drift phase and the
-			// dilation is big enough to notice. This is false when the flight
-			// plan exceeds the speed of light, because dilation is not a number.
-			const is_dilated = result.drift_required && dilation >= 1.01;
+			const distance_unit = input.distance_minutes > 0 ? 'minutes' : 'years';
+			const speed = prettySpeed( result.max_speed );
 
 			let output = '<h2>Flight Plan</h2>'
 				+ '<ul>'
-				+ '<li>accelerate at ' + input.acceleration + 'G for ' + prettyTime(result.accelerate_minutes)
-				+ '<ul>';
+				+ '<li>maximum speed: ' + speed + '</li>';
 
-			// Max speed
-			{
-				const max_percent_c = result.max_speed * 100;
-				output += '<li>reach maximum speed of ' + prettyDecimal(result.max_speed) + ' light minutes per minute ('
-					+ prettyDecimal(max_percent_c) + '% the speed of light)</li>'
-					+ '<li>travel ' + prettyDistance( result.accelerate_distance, distance_unit ) + ' during acceleration</li>';
-
-				// Time dilation
-				if ( result.max_speed > 1 ) {
-					output += '<li class="error">time dilation: this flight plan involves flying faster than the speed of light. '
-						+ 'That means the formulas here will not work. Maybe try limiting fuel, acceleration, or speed limit to something lower.</li>';
-				} else if ( dilation < 1.01 ) {
-					output += '<li>time dilation: at this speed, there is less than 1% time dilation.</li>';
-				} else {
-					output += '<li>' + prettyDecimal( dilation ) + 'x time dilation: at this speed, 1 day on the ship is ' + prettyDecimal( dilation ) + ' days back home.</li>';
-				}
-
-				output += '</li></ul>';
+			// Time dilation
+			if ( result.dilation < 1.01 ) {
+				output += '<li>time dilation: at maximum speed, there is less than 1% time dilation.</li>';
+			} else {
+				output += '<li>' + prettyDecimal( result.dilation ) + 'x time dilation: at maximum speed, 1 day on the ship is '
+					+ prettyDecimal( result.dilation ) + ' days back home.</li>';
 			}
+
+			output += '</ul>'
+				+ '<table border="1" cellpadding="10">'
+				+ '<tr>'
+				+ '<th>Phase</th>'
+				+ '<th>Distance travelled</th>'
+				+ '<th>Time elapsed for crew</th>'
+				+ '<th>Time elapsed back home</th>'
+				+ '</tr>';
+
+			// Accelerate
+			output += flightPlanRow(
+				'accelerate at ' + input.acceleration + 'G',
+				prettyDistance( result.accelerate_distance, distance_unit ),
+				prettyTime( result.accelerate_crew_minutes ),
+				prettyTime( result.accelerate_home_minutes )
+			);
 
 			// Maybe drift for a while
 			if ( result.drift_required ) {
-				output += '<li>drift for ' + prettyTime( result.drift_minutes )
-					+ '<ul>'
-					+ '<li>travel ' + prettyDistance( result.drift_distance, distance_unit ) + ' during drift</li>';
-				if ( is_dilated ) {
-					output += '<li>for people on the ship, the drift only takes ' + prettyTime( result.drift_minutes / dilation ) + '</li>';
-				}
-				output += '</ul></li>';
+				output += flightPlanRow(
+					'drift at ' + speed,
+					prettyDistance( result.drift_distance, distance_unit ),
+					prettyTime( result.drift_crew_minutes ),
+					prettyTime( result.drift_home_minutes )
+				);
 			}
 
 			// Decelerate
-			output += '<li>decelerate at ' + input.acceleration + 'G for ' + prettyTime(result.accelerate_minutes) + '</li>';
+			output += flightPlanRow(
+				'decelerate at ' + input.acceleration + 'G',
+				prettyDistance( result.accelerate_distance, distance_unit ),
+				prettyTime( result.accelerate_crew_minutes ),
+				prettyTime( result.accelerate_home_minutes )
+			);
 
-			// Total trip time. Distance and speed are both measured by people
-			// back home, so the times calculated from them are also the times
-			// people back home experience. Time on the ship passes slower.
-			const home_minutes = result.accelerate_minutes * 2 + result.drift_minutes;
-			if ( is_dilated ) {
-				const ship_minutes = result.accelerate_minutes * 2 + result.drift_minutes / dilation;
-				output += '<li>total trip time, for people on the ship: ' + prettyTime( ship_minutes ) + ' (only counting time dilation during drift.)</li>'
-					+ '<li>total trip time, for people back home: ' + prettyTime( home_minutes ) + '</li>';
-			} else {
-				output += '<li>total trip time: ' + prettyTime( home_minutes ) + '</li>';
-			}
+			// Total
+			output += flightPlanRow(
+				'<b>total trip</b>',
+				'<b>' + prettyDistance( input.distance, distance_unit ) + '</b>',
+				'<b>' + prettyTime( result.accelerate_crew_minutes * 2 + result.drift_crew_minutes ) + '</b>',
+				'<b>' + prettyTime( result.accelerate_home_minutes * 2 + result.drift_home_minutes ) + '</b>'
+			);
+
+			output += '</table>';
 
 			// Raw variables
-			output += '<button id="raw_variable_button" onclick="showRawVariables()">show raw variables</button>'
+			output += '<p><button id="raw_variable_button" onclick="showRawVariables()">show raw variables</button></p>'
 				+ '<pre id="raw_variables" class="hide">Raw variables:'
 				+ "\n"
 				+ JSON.stringify(input, null, '\t')
@@ -229,20 +256,29 @@
 			return output;
 		}
 
+		// Returns one row of the flight plan table.
+		function flightPlanRow( phase, distance, crew_time, home_time ) {
+			return '<tr>'
+				+ '<td>' + phase + '</td>'
+				+ '<td>' + distance + '</td>'
+				+ '<td>' + crew_time + '</td>'
+				+ '<td>' + home_time + '</td>'
+				+ '</tr>';
+		}
+
 		/**
-		 * Calculate time dilation. Returns percent dilation.
-		 * For example, if the traveller experiences 1 year,
-		 * while back home people experience 3 years, then
-		 * the returned dilation multiplier is 3.
-		 *
-		 * Thanks to https://www.phy.olemiss.edu/HEP/QuarkNet/time.html
-		 * for this formula.
+		 * Calculate pretty representation of a speed.
 		 *
 		 * @param number light_minutes_per_minute
-		 * @return number dilation multiplier
+		 * @return string like "90% the speed of light"
 		 */
-		function timeDilation( light_minutes_per_minute ) {
-			return 1 / Math.pow( 1 - Math.pow( light_minutes_per_minute, 2 ), 0.5);
+		function prettySpeed( light_minutes_per_minute ) {
+			const percent = light_minutes_per_minute * 100;
+			if ( percent > 99.99 ) {
+				// Rounding would show 100%, but the ship never reaches the speed of light.
+				return 'over 99.99% the speed of light';
+			}
+			return prettyDecimal( percent ) + '% the speed of light';
 		}
 
 		// Given a number of minutes, output a pretty string.
