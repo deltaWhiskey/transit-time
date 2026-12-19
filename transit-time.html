@@ -1,94 +1,324 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 	<head>
-		<title>Transit Time</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Transit Time Calculator</title>
+		<meta name="description" content="How long would it take a space ship to travel between two points? A toy calculator for a ship under constant acceleration, including time dilation.">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="Transit Time Calculator">
+		<meta property="og:description" content="How long would it take a space ship to travel between two points? A toy calculator for a ship under constant acceleration, including time dilation.">
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
 		<style>
-		body {
-			font-family: sans-serif;
+		:root {
+			color-scheme: light dark;
+			--surface: #ffffff;
+			--text: #191919;
+			--text-secondary: #666666;
+			--border: #cccccc;
+			--error: #a11b1b;
+			--link: #1757ac;
+			--accelerate: #257de0;
+			--drift: #f47230;
+			--decelerate: #00b894;
 		}
-		button {
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--surface: #191919;
+				--text: #efefef;
+				--text-secondary: #9c9c9c;
+				--border: #4a4a4a;
+				--error: #ff8a80;
+				--link: #84b9f3;
+				--accelerate: #338ced;
+				--drift: #e76624;
+				--decelerate: #00a888;
+			}
+		}
+		body {
+			font-family: system-ui, sans-serif;
+			line-height: 1.5;
+			margin: 0;
+			background: var(--surface);
+			color: var(--text);
+		}
+		main {
+			max-width: 44rem;
+			margin: 0 auto;
+			padding: 1rem 1rem 3rem;
+		}
+		h1 {
+			line-height: 1.2;
+		}
+		h2 {
+			margin-top: 2rem;
+		}
+		a {
+			color: var(--link);
+		}
+		input, select {
+			font: inherit;
+			padding: 0.3rem 0.4rem;
+			max-width: 100%;
+		}
+		input[type="text"] {
+			width: 8rem;
+		}
+		.field {
+			display: grid;
+			grid-template-columns: 9rem 1fr;
+			gap: 0.25rem 1rem;
+			padding: 0.75rem 0;
+			border-top: 1px solid var(--border);
+		}
+		.field:last-child {
+			border-bottom: 1px solid var(--border);
+		}
+		.field > label, .field > .label {
 			font-weight: bold;
-			font-size: 1.2em;
-			padding: 1em;
+			padding-top: 0.3rem;
+		}
+		.hint {
+			margin: 0.25rem 0 0;
+			color: var(--text-secondary);
+			font-size: 0.9em;
 		}
 		.error {
-			color: maroon;
+			margin: 0.25rem 0 0;
+			color: var(--error);
 			font-weight: bold;
+		}
+		.error:empty {
+			display: none;
 		}
 		.hide {
 			display: none;
 		}
+		.headline {
+			font-size: 1.25em;
+			line-height: 1.4;
+		}
+		.table-wrap {
+			overflow-x: auto;
+		}
+		table {
+			border-collapse: collapse;
+			width: 100%;
+		}
+		th, td {
+			border: 1px solid var(--border);
+			padding: 0.5rem 0.6rem;
+			text-align: left;
+			vertical-align: top;
+		}
+		.clocks {
+			margin: 1.5rem 0;
+		}
+		.clock {
+			display: grid;
+			grid-template-columns: 3.5rem 1fr 7.5rem;
+			gap: 0.75rem;
+			align-items: center;
+			margin: 0.5rem 0;
+		}
+		.clock-track {
+			display: flex;
+			gap: 2px;
+			height: 8px;
+		}
+		.clock-track span {
+			min-width: 2px;
+			border-radius: 4px;
+		}
+		.accelerate {
+			background: var(--accelerate);
+		}
+		.drift {
+			background: var(--drift);
+		}
+		.decelerate {
+			background: var(--decelerate);
+		}
+		.legend {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 1.25rem;
+			margin: 0.75rem 0 0;
+			padding: 0;
+			list-style: none;
+			color: var(--text-secondary);
+			font-size: 0.9em;
+		}
+		.legend span {
+			display: inline-block;
+			width: 0.75rem;
+			height: 0.75rem;
+			border-radius: 2px;
+			margin-right: 0.4rem;
+		}
+		.example {
+			font: inherit;
+			color: var(--link);
+			background: none;
+			border: none;
+			padding: 0;
+			text-decoration: underline;
+			cursor: pointer;
+		}
+		details {
+			margin-top: 1.5rem;
+		}
+		summary {
+			cursor: pointer;
+			font-weight: bold;
+		}
+		summary.heading {
+			font-size: 1.5em;
+		}
+		pre {
+			overflow-x: auto;
+		}
+		footer {
+			margin-top: 3rem;
+			color: var(--text-secondary);
+			font-size: 0.9em;
+		}
+		@media (max-width: 34rem) {
+			.field {
+				grid-template-columns: 1fr;
+			}
+			.field > label, .field > .label {
+				padding-top: 0;
+			}
+			.clock {
+				grid-template-columns: 3rem 1fr 6.5rem;
+				gap: 0.5rem;
+			}
+			th, td {
+				padding: 0.4rem;
+			}
+		}
 		</style>
 	</head>
 	<body>
+		<main>
 		<h1>Transit Time Calculator</h1>
 		<p>How long would it take a space ship to travel between two points? This calculator gives a general idea for an idealized space ship that accelerates at a constant rate.</p>
 		<p>This was created as a toy to explore what kinds of speeds and times would be involved in travelling between celestial bodies. It uses simplified calculations, so don't rely on this for your physics homework or actual astrogation. See caveats at bottom.</p>
 
-		<form>
-			<table border="1" cellpadding="10">
-				<tr>
-					<td>Acceleration:</td>
-					<td><input id="acceleration" value="1"/> Earth gravities, as felt by the crew (1 gravity = 9.81 meters per second per second)</td>
-				</tr>
-				<tr>
-					<td>Distance to travel:</td>
-					<td>
-						<input id="distance_years" value="1"/> light years<br/>
-						<input id="distance_minutes" value="0"/> light minutes
-					</td>
-				</tr>
-				<tr>
-					<td>Fuel available:</td>
-					<td>
-						<input type="checkbox" id="fuel_infinite"> infinite fuel
-						<div id="fuel_limits">
-							<input id="fuel_years" value="0"/> years<br/>
-							<input id="fuel_days" value="60"/> days<br/>
-							<input id="fuel_hours" value="0"/> hours<br/>
-							how long the engine can run, by the crew's clock
-						</div>
-					</td>
-				</tr>
-				<tr>
-					<td>Speed limit:</td>
-					<td>
-						<input id="speed_limit" value="90">% light speed<br/>
-						ship stops accelerating at this speed. Enter 100 for no limit.
-					</td>
-				</tr>
-			</table>
+		<form id="calculator">
+			<div class="field">
+				<label for="acceleration">Acceleration</label>
+				<div>
+					<input type="text" inputmode="decimal" id="acceleration" value="1"> Earth gravities
+					<p class="hint">As felt by the crew. 1 gravity = 9.81 meters per second per second.</p>
+					<p class="error" id="acceleration_error"></p>
+				</div>
+			</div>
+			<div class="field">
+				<label for="distance">Distance to travel</label>
+				<div>
+					<input type="text" inputmode="decimal" id="distance" value="1">
+					<select id="distance_unit" aria-label="Distance unit">
+						<option value="lm">light minutes</option>
+						<option value="au">astronomical units</option>
+						<option value="ly" selected>light years</option>
+					</select>
+					<p class="hint">Or pick one of the <a href="#examples">distance examples</a> below.</p>
+					<p class="error" id="distance_error"></p>
+				</div>
+			</div>
+			<div class="field">
+				<label for="fuel">Fuel available</label>
+				<div>
+					<label><input type="checkbox" id="fuel_infinite"> infinite fuel</label>
+					<div id="fuel_limits">
+						<input type="text" inputmode="decimal" id="fuel" value="60">
+						<select id="fuel_unit" aria-label="Fuel unit">
+							<option value="h">hours</option>
+							<option value="d" selected>days</option>
+							<option value="y">years</option>
+						</select>
+						<p class="hint">How long the engine can run, by the crew's clock.</p>
+						<p class="error" id="fuel_error"></p>
+					</div>
+				</div>
+			</div>
+			<div class="field">
+				<label for="speed_limit">Speed limit</label>
+				<div>
+					<input type="text" inputmode="decimal" id="speed_limit" value="90"> % light speed
+					<p class="hint">The ship stops accelerating at this speed. Enter 100 for no limit.</p>
+					<p class="error" id="speed_limit_error"></p>
+				</div>
+			</div>
 		</form>
 
-		<button id="simulate">run simulation</button>
-		<div id="error" class="error"></div>
-		<div id="output"></div>
+		<div id="output" aria-live="polite"></div>
 
-		<h2>Distance Examples</h2>
+		<h2 id="examples">Distance Examples</h2>
+		<p>Pick a distance to put it in the calculator.</p>
 		<ul>
-			<li>0.0217 light minutes - Earth to Moon</li>
-			<li>3.3 light minutes - Sun to Mercury</li>
-			<li>6 light minutes - Sun to Venus</li>
-			<li>8.3 light minutes - Sun to Earth (1 astronomical unit)</li>
-			<li>12.7 light minutes - Sun to Mars</li>
-			<li>43 light minutes - Sun to Jupiter</li>
-			<li>80 light minutes - Sun to Saturn</li>
-			<li>160 light minutes - Sun to Uranus</li>
-			<li>250 light minutes - Sun to Neptune</li>
-			<li>4.2 light years - Earth to nearest star</li>
-			<li>5 light years - typical distance between nearest stars in Earth's neighborhood. Distance between nearest stars can vary a lot. Stars are packed closer together near the galactic core, and farther apart near the rim. Stars can be very close together, in the case of a binary star.</li>
-			<li>100,000 light years - diameter of the Milky Way galaxy</li>
+			<li><button type="button" class="example" data-distance="0.0217" data-unit="lm">0.0217 light minutes</button> - Earth to Moon</li>
+			<li><button type="button" class="example" data-distance="3.3" data-unit="lm">3.3 light minutes</button> - Sun to Mercury</li>
+			<li><button type="button" class="example" data-distance="6" data-unit="lm">6 light minutes</button> - Sun to Venus</li>
+			<li><button type="button" class="example" data-distance="8.3" data-unit="lm">8.3 light minutes</button> - Sun to Earth (1 astronomical unit)</li>
+			<li><button type="button" class="example" data-distance="12.7" data-unit="lm">12.7 light minutes</button> - Sun to Mars</li>
+			<li><button type="button" class="example" data-distance="43" data-unit="lm">43 light minutes</button> - Sun to Jupiter</li>
+			<li><button type="button" class="example" data-distance="80" data-unit="lm">80 light minutes</button> - Sun to Saturn</li>
+			<li><button type="button" class="example" data-distance="160" data-unit="lm">160 light minutes</button> - Sun to Uranus</li>
+			<li><button type="button" class="example" data-distance="250" data-unit="lm">250 light minutes</button> - Sun to Neptune</li>
+			<li><button type="button" class="example" data-distance="4.2" data-unit="ly">4.2 light years</button> - Earth to nearest star</li>
+			<li><button type="button" class="example" data-distance="5" data-unit="ly">5 light years</button> - typical distance between nearest stars in Earth's neighborhood. Distance between nearest stars can vary a lot. Stars are packed closer together near the galactic core, and farther apart near the rim. Stars can be very close together, in the case of a binary star.</li>
+			<li><button type="button" class="example" data-distance="100,000" data-unit="ly">100,000 light years</button> - diameter of the Milky Way galaxy</li>
 		</ul>
 
-		<h2>Caveats</h2>
-		<ul>
-			<li>This calculator is for a trip that starts and stops at the same velocity. In reality, stars are always moving relative to each other as they orbit, and the ship's own path would curve due to the gravity of stars/planets/galaxy.</li>
-			<li>This calculator assumes fixed acceleration, and does not consider thrust vs. mass. A real spacecraft uses up fuel as it goes. Over time, its mass drops, so the same thrust gives more acceleration. To learn more, search the internet for "the tyranny of the rocket equation."</li>
-			<li>The acceleration is what the crew feels. As the ship approaches the speed of light, people back home see it gain less and less speed from the same thrust, so it never reaches the speed of light. Time also passes slower for the crew than for people back home. To learn more, search the internet for "special relativity" and "relativistic rocket."</li>
-			<li>This calculator assumes a ship can flip around and go from acceleration to deceleration instantly.</li>
-			<li>Humans can survive a limited amount of acceleration. 1G (Earth gravity) is no problem. Astronauts experience 3Gs during rocket lift off. Humans can survive 9Gs briefly. Vibration makes G forces more dangerous. Protective clothing and careful positioning make G forces more survivable.</li>
-		</ul>
+		<h2>How It Works</h2>
+		<p>The ship accelerates until it is halfway there, flips around, and decelerates for the second half. If it runs out of fuel or reaches the speed limit first, it turns the engine off and drifts through the middle of the trip.</p>
+		<p>Near the speed of light, time passes slower on the ship than it does back home. So the flight plan shows two clocks: one for the crew, and one for the people back home.</p>
+
+		<details>
+			<summary class="heading">Caveats</summary>
+			<ul>
+				<li>This calculator is for a trip that starts and stops at the same velocity. In reality, stars are always moving relative to each other as they orbit, and the ship's own path would curve due to the gravity of stars/planets/galaxy.</li>
+				<li>This calculator assumes fixed acceleration, and does not consider thrust vs. mass. A real spacecraft uses up fuel as it goes. Over time, its mass drops, so the same thrust gives more acceleration. To learn more, search the internet for "the tyranny of the rocket equation."</li>
+				<li>The acceleration is what the crew feels. As the ship approaches the speed of light, people back home see it gain less and less speed from the same thrust, so it never reaches the speed of light. Time also passes slower for the crew than for people back home. To learn more, search the internet for "special relativity" and "relativistic rocket."</li>
+				<li>This calculator assumes a ship can flip around and go from acceleration to deceleration instantly.</li>
+				<li>Humans can survive a limited amount of acceleration. 1G (Earth gravity) is no problem. Astronauts experience 3Gs during rocket lift off. Humans can survive 9Gs briefly. Vibration makes G forces more dangerous. Protective clothing and careful positioning make G forces more survivable.</li>
+			</ul>
+		</details>
+
+		<footer>
+			<a href="https://github.com/deltaWhiskey/transit-time">Source on GitHub</a>
+		</footer>
+		</main>
 
 		<script type="text/javascript">
+
+		// Units a distance can be entered in.
+		const DISTANCE_UNITS = {
+			lm: { light_minutes: 1, one: 'light minute', many: 'light minutes' },
+			au: { light_minutes: 8.316746, one: 'astronomical unit', many: 'astronomical units' },
+			ly: { light_minutes: 365 * 24 * 60, one: 'light year', many: 'light years' }
+		};
+
+		// Units a fuel amount can be entered in.
+		const FUEL_UNITS = {
+			h: { minutes: 60 },
+			d: { minutes: 60 * 24 },
+			y: { minutes: 60 * 24 * 365 }
+		};
+
+		// Each input, with the name it gets in a shareable link.
+		const LINK_PARAMETERS = {
+			acceleration: 'a',
+			distance: 'd',
+			distance_unit: 'du',
+			fuel: 'f',
+			fuel_unit: 'fu',
+			fuel_infinite: 'inf',
+			speed_limit: 'v'
+		};
 
 		// If "infinite fuel" box is checked, hide fuel inputs
 		function toggleFuel() {
@@ -118,10 +348,6 @@
 			let result,
 				input;
 
-			// prep UI
-			document.getElementById('output').innerHTML = '';
-			document.getElementById('error').innerHTML = '';
-
 			// results
 			result = {
 				max_speed: 0, // light minutes per minute. If this is 1, then max speed is speed of light.
@@ -136,9 +362,11 @@
 			};
 
 			// read input
+			toggleFuel();
 			input = gatherInput();
-			if (input.error != '') {
-				document.getElementById('error').innerHTML = input.error;
+			showErrors( input.errors );
+			if ( Object.keys( input.errors ).length > 0 ) {
+				document.getElementById('output').innerHTML = '';
 				return;
 			}
 
@@ -148,11 +376,11 @@
 			// The ship accelerates for half the distance, then decelerates for the other half.
 			// This is the distance formula above, solved for T. It is the same as
 			// acosh( 1 + a * distance / 2 ) / a, but stays accurate for very short trips.
-			result.accelerate_crew_minutes = 2 * Math.asinh( Math.sqrt( a * input.distance / 4 ) ) / a;
+			result.accelerate_crew_minutes = 2 * Math.asinh( Math.sqrt( a * input.distance_light_minutes / 4 ) ) / a;
 
-			if (! input.fuel_infinite && result.accelerate_crew_minutes > input.fuel / 2) {
+			if (! input.fuel_infinite && result.accelerate_crew_minutes > input.fuel_minutes / 2) {
 				// Fuel is a limiting factor. Fuel burns on the crew's clock.
-				result.accelerate_crew_minutes = input.fuel / 2;
+				result.accelerate_crew_minutes = input.fuel_minutes / 2;
 				result.drift_required = true;
 			}
 
@@ -173,22 +401,40 @@
 			// While drifting, speed is constant. Distance and speed are both measured
 			// by people back home, so dividing them gives time elapsed back home.
 			if ( result.drift_required ) {
-				result.drift_distance = input.distance - ( result.accelerate_distance * 2 );
+				result.drift_distance = input.distance_light_minutes - ( result.accelerate_distance * 2 );
 				result.drift_home_minutes = result.drift_distance / result.max_speed;
 				result.drift_crew_minutes = result.drift_home_minutes / result.dilation;
 			}
 
+			// Keep the raw variables open if the visitor already opened them
+			const raw_variables = document.getElementById('raw_variables');
+			const raw_variables_open = raw_variables !== null && raw_variables.open;
+
 			document.getElementById('output').innerHTML = describeFlightPlan(input, result);
+			document.getElementById('raw_variables').open = raw_variables_open;
 		}
 
 		// Output results
 		function describeFlightPlan(input, result) {
-			// Show distances in light years, unless the whole trip is under 0.1 light years
-			const distance_unit = input.distance >= 0.1 * 365 * 24 * 60 ? 'years' : 'minutes';
+			const distance_unit = input.distance_unit;
 			const speed = prettySpeed( result.max_speed );
+			const crew_minutes = result.accelerate_crew_minutes * 2 + result.drift_crew_minutes;
+			const home_minutes = result.accelerate_home_minutes * 2 + result.drift_home_minutes;
+			const crew_time = prettyTime( crew_minutes );
+			const home_time = prettyTime( home_minutes );
 
-			let output = '<h2>Flight Plan</h2>'
-				+ '<ul>'
+			let output = '<h2>Flight Plan</h2>';
+
+			// The answer, in one or two sentences
+			if ( crew_time == home_time ) {
+				output += '<p class="headline">The trip takes <b>' + crew_time + '</b>. '
+					+ 'At this speed, the crew and the people back home experience almost the same amount of time.</p>';
+			} else {
+				output += '<p class="headline">The crew experiences <b>' + crew_time + '</b>. '
+					+ 'Back home, the trip takes <b>' + home_time + '</b>.</p>';
+			}
+
+			output += '<ul>'
 				+ '<li>maximum speed: ' + speed + '</li>';
 
 			// Time dilation
@@ -199,8 +445,12 @@
 					+ prettyDecimal( result.dilation ) + ' days back home.</li>';
 			}
 
-			output += '</ul>'
-				+ '<table border="1" cellpadding="10">'
+			output += '</ul>';
+
+			output += describeClocks( result, crew_minutes, home_minutes );
+
+			output += '<div class="table-wrap">'
+				+ '<table>'
 				+ '<tr>'
 				+ '<th>Phase</th>'
 				+ '<th>Distance travelled</th>'
@@ -237,21 +487,23 @@
 			// Total
 			output += flightPlanRow(
 				'<b>total trip</b>',
-				'<b>' + prettyDistance( input.distance, distance_unit ) + '</b>',
-				'<b>' + prettyTime( result.accelerate_crew_minutes * 2 + result.drift_crew_minutes ) + '</b>',
-				'<b>' + prettyTime( result.accelerate_home_minutes * 2 + result.drift_home_minutes ) + '</b>'
+				'<b>' + prettyDistance( input.distance_light_minutes, distance_unit ) + '</b>',
+				'<b>' + crew_time + '</b>',
+				'<b>' + home_time + '</b>'
 			);
 
-			output += '</table>';
+			output += '</table>'
+				+ '</div>';
 
 			// Raw variables
-			output += '<p><button id="raw_variable_button" onclick="showRawVariables()">show raw variables</button></p>'
-				+ '<pre id="raw_variables" class="hide">Raw variables:'
-				+ "\n"
+			output += '<details id="raw_variables">'
+				+ '<summary>Raw variables</summary>'
+				+ '<pre>'
 				+ JSON.stringify(input, null, '\t')
 				+ "\n"
 				+ JSON.stringify(result, null, '\t')
-				+ '</pre>';
+				+ '</pre>'
+				+ '</details>';
 
 			return output;
 		}
@@ -264,6 +516,72 @@
 				+ '<td>' + crew_time + '</td>'
 				+ '<td>' + home_time + '</td>'
 				+ '</tr>';
+		}
+
+		/**
+		 * Returns a picture of the trip: one bar for the crew's clock, and one
+		 * for the clock back home. Both bars use the same scale, so the crew's
+		 * bar is shorter when there is time dilation.
+		 */
+		function describeClocks( result, crew_minutes, home_minutes ) {
+			const crew_time = prettyTime( crew_minutes );
+			const home_time = prettyTime( home_minutes );
+
+			let output = '<div class="clocks" role="img" aria-label="Bars comparing the length of the trip: '
+				+ crew_time + ' for the crew, ' + home_time + ' back home.">';
+
+			output += clockBar( 'Crew', 'for the crew', crew_time, crew_minutes / home_minutes, [
+				[ 'accelerate', result.accelerate_crew_minutes ],
+				[ 'drift', result.drift_crew_minutes ],
+				[ 'decelerate', result.accelerate_crew_minutes ]
+			] );
+
+			output += clockBar( 'Home', 'back home', home_time, 1, [
+				[ 'accelerate', result.accelerate_home_minutes ],
+				[ 'drift', result.drift_home_minutes ],
+				[ 'decelerate', result.accelerate_home_minutes ]
+			] );
+
+			output += '<ul class="legend">'
+				+ '<li><span class="accelerate"></span>accelerate</li>';
+			if ( result.drift_required ) {
+				output += '<li><span class="drift"></span>drift</li>';
+			}
+			output += '<li><span class="decelerate"></span>decelerate</li>'
+				+ '</ul>'
+				+ '</div>';
+
+			return output;
+		}
+
+		/**
+		 * Returns one bar of the trip picture.
+		 *
+		 * @param string label name shown beside the bar
+		 * @param string whose shown when pointing at a phase, like "for the crew"
+		 * @param string total pretty total time, shown at the end of the row
+		 * @param number share how long the bar is, where 1 is full width
+		 * @param array phases each a phase name and its minutes
+		 * @return string
+		 */
+		function clockBar( label, whose, total, share, phases ) {
+			let output = '<div class="clock">'
+				+ '<span>' + label + '</span>'
+				+ '<div><div class="clock-track" style="width: ' + ( share * 100 ) + '%">';
+
+			for ( const [ phase, minutes ] of phases ) {
+				// A phase that takes no time draws nothing
+				if ( minutes > 0 ) {
+					output += '<span class="' + phase + '" style="flex: ' + minutes + ' 0 0" title="'
+						+ phase + ': ' + prettyTime( minutes ) + ' ' + whose + '"></span>';
+				}
+			}
+
+			output += '</div></div>'
+				+ '<span>' + total + '</span>'
+				+ '</div>';
+
+			return output;
 		}
 
 		/**
@@ -285,36 +603,41 @@
 		// For example, if minutes=90, output will be 1.5 hours.
 		function prettyTime(minutes) {
 			// Figure out how many minutes in each time increment
-			const time = {
-				centuries : 60 * 24 * 365 * 100,
-				years : 60 * 24 * 365,
-				days : 60 * 24,
-				hours : 60
-			};
+			const time = [
+				[ 'century', 'centuries', 60 * 24 * 365 * 100 ],
+				[ 'year', 'years', 60 * 24 * 365 ],
+				[ 'day', 'days', 60 * 24 ],
+				[ 'hour', 'hours', 60 ]
+			];
 
-			for (const key in time) {
-				if ( minutes >= time[key] ) {
-					return prettyDecimal( minutes / time[key] ) + ' ' + key;
+			for ( const [ one, many, minutes_in_unit ] of time ) {
+				if ( minutes >= minutes_in_unit ) {
+					return prettyAmount( minutes / minutes_in_unit, one, many );
 				}
 			}
 
-			return prettyDecimal( minutes ) + ' minutes';
+			return prettyAmount( minutes, 'minute', 'minutes' );
 		}
 
 		/**
 		 * Calculate pretty representation of a distance.
 		 *
 		 * @param number light_minutes
-		 * @param string unit either "minutes" or "years". Indicates what output unit should be.
+		 * @param string unit a key of DISTANCE_UNITS. Indicates what output unit should be.
 		 * @return string like "36.5 light minutes"
 		 */
 		function prettyDistance( light_minutes, unit ) {
-			let distance = light_minutes;
-			if ( 'years' == unit ) {
-				distance = distance / 60 / 24 / 365;
-			}
+			const distance = light_minutes / DISTANCE_UNITS[unit].light_minutes;
 
-			return prettyDecimal( distance ) + ' light ' + unit;
+			return prettyAmount( distance, DISTANCE_UNITS[unit].one, DISTANCE_UNITS[unit].many );
+		}
+
+		// Given a number and the two forms of its unit, returns them together.
+		// For example: "1 light year", "2.5 light years".
+		function prettyAmount( number, one, many ) {
+			const pretty = prettyDecimal( number );
+
+			return pretty + ' ' + ( '1' === String( pretty ) ? one : many );
 		}
 
 		// Given a number, returns it rounded for display.
@@ -335,58 +658,62 @@
 			return Number( input.toPrecision( 3 ) );
 		}
 
+		// Given what was typed into a field, returns it as a number.
+		// Returns NaN if it is not a number.
+		function parseNumber( text ) {
+			// Commas are allowed as thousands separators, like "100,000"
+			const cleaned = text.replace( /,/g, '' ).trim();
+			if ( '' === cleaned ) {
+				return NaN;
+			}
+
+			return Number( cleaned );
+		}
+
 		// Gather input, return parsed input.
 		function gatherInput() {
-			const g_to_c = 0.000001963358264; // 1G acceleration in light minutes per minute
+			const g_to_c = 0.000001963358264; // 1G acceleration in light minutes per minute per minute
 			const input = {
 				'acceleration' : 0,
-				'distance_years' : 0,
-				'distance_minutes' : 0,
-				'fuel_years' : 0,
-				'fuel_days' : 0,
-				'fuel_hours' : 0,
+				'distance' : 0,
+				'fuel' : 0,
 				'speed_limit' : 0
 			};
 
 			const calculated = {
-				'fuel' : 0, // calculated minutes of burn that fuel will support
-				'distance' : 0, // calculated distance of journey, in light minutes
-				'lmpmpm' : 0 // calculated acceleration rate, in light mimutes per minute per minute
+				'fuel_minutes' : 0, // calculated minutes of burn that fuel will support
+				'distance_light_minutes' : 0, // calculated distance of journey, in light minutes
+				'lmpmpm' : 0 // calculated acceleration rate, in light minutes per minute per minute
 			};
 
 			// Read numeric input
 			for ( const key in input ) {
-				const field = document.getElementById(key);
-				// Commas are allowed as thousands separators, like "100,000"
-				let float_value = parseFloat( field.value.replace( /,/g, '' ) );
-				if (isNaN(float_value)) {
-					field.value = 0;
-					float_value = 0;
-				}
-				input[key] = float_value;
+				input[key] = parseNumber( document.getElementById(key).value );
 			};
 
 			// Read non-numeric input
+			input.distance_unit = document.getElementById('distance_unit').value;
+			input.fuel_unit = document.getElementById('fuel_unit').value;
 			input.fuel_infinite = document.getElementById('fuel_infinite').checked;
 
 			// Derive values
-			calculated.fuel = 60 * (input.fuel_hours + ( input.fuel_days * 24 ) + ( input.fuel_years * 24 * 365 ) );
-			calculated.distance = input.distance_minutes + ( input.distance_years * 365 * 24 * 60 );
+			calculated.fuel_minutes = input.fuel * FUEL_UNITS[input.fuel_unit].minutes;
+			calculated.distance_light_minutes = input.distance * DISTANCE_UNITS[input.distance_unit].light_minutes;
 			calculated.lmpmpm = g_to_c * input.acceleration;
 
-			// Bounds checking
-			input.error = '';
-			if (calculated.lmpmpm <= 0) {
-				input.error += '<p>Please enter a positive acceleration</p>';
+			// Bounds checking. Each error is shown beside the field it is about.
+			input.errors = {};
+			if (! (input.acceleration > 0)) {
+				input.errors.acceleration = 'Please enter a positive acceleration';
 			}
-			if (calculated.distance <= 0) {
-				input.error += '<p>Please enter a positive distance</p>';
+			if (! (input.distance > 0)) {
+				input.errors.distance = 'Please enter a positive distance';
 			}
-			if (! input.fuel_infinite && calculated.fuel <= 0) {
-				input.error += '<p>Please enter a positive fuel amount</p>';
+			if (! input.fuel_infinite && ! (input.fuel > 0)) {
+				input.errors.fuel = 'Please enter a positive fuel amount';
 			}
-			if (input.speed_limit <= 0) {
-				input.error += '<p>Please enter a positive speed limit</p>';
+			if (! (input.speed_limit > 0)) {
+				input.errors.speed_limit = 'Please enter a positive speed limit';
 			}
 
 			return {
@@ -395,13 +722,87 @@
 			};
 		}
 
-		function showRawVariables() {
-			document.getElementById('raw_variable_button').classList.add('hide');
-			document.getElementById('raw_variables').classList.remove('hide');
+		// Show each error beside its field, and clear the errors that are fixed.
+		function showErrors( errors ) {
+			for ( const key of [ 'acceleration', 'distance', 'fuel', 'speed_limit' ] ) {
+				document.getElementById( key + '_error' ).textContent = errors[key] || '';
+			}
 		}
 
-		document.getElementById('fuel_infinite').addEventListener('click', toggleFuel);
-		document.getElementById('simulate').addEventListener('click', simulate);
+		// Fill in the inputs from the page's link, if the link has any.
+		function readLink() {
+			const parameters = new URLSearchParams( window.location.search );
+
+			for ( const key in LINK_PARAMETERS ) {
+				const value = parameters.get( LINK_PARAMETERS[key] );
+				const field = document.getElementById( key );
+				if ( null === value ) {
+					continue;
+				}
+
+				if ( 'fuel_infinite' == key ) {
+					field.checked = '1' === value;
+				} else if ( 'distance_unit' == key ) {
+					if ( value in DISTANCE_UNITS ) {
+						field.value = value;
+					}
+				} else if ( 'fuel_unit' == key ) {
+					if ( value in FUEL_UNITS ) {
+						field.value = value;
+					}
+				} else {
+					field.value = value;
+				}
+			}
+		}
+
+		// Put the inputs in the page's link, so that the link can be shared.
+		function writeLink() {
+			const parameters = new URLSearchParams();
+
+			for ( const key in LINK_PARAMETERS ) {
+				const field = document.getElementById( key );
+				if ( 'fuel_infinite' == key ) {
+					if ( field.checked ) {
+						parameters.set( LINK_PARAMETERS[key], '1' );
+					}
+				} else {
+					parameters.set( LINK_PARAMETERS[key], field.value );
+				}
+			}
+
+			try {
+				window.history.replaceState( null, '', '?' + parameters.toString() );
+			} catch ( error ) {
+				// Some browsers refuse this for a page opened from a file. The calculator still works.
+			}
+		}
+
+		// Something was typed or picked. Show the new flight plan.
+		function inputChanged() {
+			simulate();
+			writeLink();
+		}
+
+		// A distance example was picked. Put it in the calculator.
+		function pickExample( event ) {
+			document.getElementById('distance').value = event.currentTarget.dataset.distance;
+			document.getElementById('distance_unit').value = event.currentTarget.dataset.unit;
+			inputChanged();
+			document.getElementById('calculator').scrollIntoView( { behavior: 'smooth' } );
+		}
+
+		document.getElementById('calculator').addEventListener('input', inputChanged);
+		document.getElementById('calculator').addEventListener('change', inputChanged);
+		document.getElementById('calculator').addEventListener('submit', function( event ) {
+			event.preventDefault();
+		});
+		for ( const example of document.querySelectorAll('.example') ) {
+			example.addEventListener('click', pickExample);
+		}
+
+		readLink();
+		simulate();
 		</script>
 	</body>
 </html>
